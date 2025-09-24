@@ -59,7 +59,8 @@ class PodcastGenerator {
 
         // 목소리 설정 슬라이더 이벤트 리스너
         this.stabilitySlider.addEventListener('input', (e) => {
-            this.stabilityValue.textContent = e.target.value;
+            const stabilityLabels = ['창의적 (0.0)', '자연스러운 (0.5)', '안정적 (1.0)'];
+            this.stabilityValue.textContent = stabilityLabels[parseInt(e.target.value)];
         });
         this.similaritySlider.addEventListener('input', (e) => {
             this.similarityValue.textContent = e.target.value;
@@ -189,8 +190,9 @@ class PodcastGenerator {
     async generateAudio() {
         try {
             // 목소리 설정 수집
+            const stabilityValues = [0.0, 0.5, 1.0];
             const voiceSettings = {
-                stability: parseFloat(this.stabilitySlider.value),
+                stability: stabilityValues[parseInt(this.stabilitySlider.value)],
                 similarity_boost: parseFloat(this.similaritySlider.value),
                 style: parseFloat(this.styleSlider.value),
                 use_speaker_boost: this.speakerBoostCheck.checked
@@ -416,8 +418,8 @@ class PodcastGenerator {
         this.progressFill.style.width = '0%';
 
         // 목소리 설정 초기화
-        this.stabilitySlider.value = 0.5;
-        this.stabilityValue.textContent = '0.5';
+        this.stabilitySlider.value = 1;
+        this.stabilityValue.textContent = '자연스러운 (0.5)';
         this.similaritySlider.value = 0.75;
         this.similarityValue.textContent = '0.75';
         this.styleSlider.value = 0.0;

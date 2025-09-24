@@ -139,7 +139,7 @@ def generate_audio():
         if not elevenlabs_api_key:
             return jsonify({'error': 'ElevenLabs API 키가 설정되지 않았습니다.'}), 500
 
-        from elevenlabs import set_api_key, VoiceSettings
+        from elevenlabs import set_api_key, Voice, VoiceSettings
         set_api_key(elevenlabs_api_key)
 
         available_voices = voices()
@@ -149,14 +149,6 @@ def generate_audio():
             '화자C': available_voices[2] if len(available_voices) > 2 else None,
         }
 
-        # 목소리 설정 생성
-        voice_config = VoiceSettings(
-            stability=voice_settings.get('stability', 0.5),
-            similarity_boost=voice_settings.get('similarity_boost', 0.75),
-            style=voice_settings.get('style', 0.0),
-            use_speaker_boost=voice_settings.get('use_speaker_boost', True)
-        )
-
         audio_data = []
 
         for line in script:
@@ -164,15 +156,34 @@ def generate_audio():
             text = line.get('text', '')
             line_id = line.get('id', '')
 
-            voice = voice_map.get(speaker, available_voices[0] if available_voices else None)
+            base_voice = voice_map.get(speaker, available_voices[0] if available_voices else None)
 
-            if voice and text:
+            if base_voice and text:
                 try:
+                    # ElevenLabs V3 모델의 안정성 값 제한사항 처리 (0.0, 0.5, 1.0만 허용)
+                    stability_raw = voice_settings.get('stability', 0.5)
+                    if stability_raw <= 0.25:
+                        stability = 0.0
+                    elif stability_raw <= 0.75:
+                        stability = 0.5
+                    else:
+                        stability = 1.0
+
+                    # Voice 객체에 설정을 적용
+                    voice_with_settings = Voice(
+                        voice_id=base_voice.voice_id,
+                        settings=VoiceSettings(
+                            stability=stability,
+                            similarity_boost=voice_settings.get('similarity_boost', 0.75),
+                            style=voice_settings.get('style', 0.0),
+                            use_speaker_boost=voice_settings.get('use_speaker_boost', True)
+                        )
+                    )
+
                     audio = generate(
                         text=text,
-                        voice=voice,
-                        model="eleven_v3",
-                        voice_settings=voice_config
+                        voice=voice_with_settings,
+                        model="eleven_v3"
                     )
 
                     audio_base64 = base64.b64encode(audio).decode('utf-8')
